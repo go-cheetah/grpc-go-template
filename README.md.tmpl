@@ -1,39 +1,73 @@
-# 简单的grpc-go服务
+# {{ .Title }}
 
-## 安装
+gRPC 服务（grpc-go + Viper + Cobra + protoc）。
 
-### grpc
-
-安装grpc命令
+## 快速开始
 
 ```bash
-package=protoc-29.0-linux-x86_64.zip
-wget https://github.com/protocolbuffers/protobuf/releases/download/v29.0/${package}
-mkdir protoc
-unzip ${package} -d protoc
-mv protoc/bin/protoc /usr/local/bin/protoc
+go mod tidy
+make run          # 监听 :50051
 ```
 
-### 准备好go环境
+调用示例（grpcurl）：
 
 ```bash
-go_version=1.23.3
-wget https://golang.google.cn/dl/go${go_version}.linux-amd64.tar.gz
-tar xf go${go_version}.linux-amd64.tar.gz -C /usr/local
-rm -f go${go_version}.linux-amd64.tar.gz
+grpcurl -plaintext -d '{"id": 1}' localhost:50051 helloworld.HelloService/GetHello
+```
 
-echo export GOPROXY=https://goproxy.cn >> /etc/profile
-echo export GO111MODULE=on >> /etc/profile
-echo export PATH=\$PATH:/usr/local/go/bin >> /etc/profile
-echo export PATH=\$PATH:\$\(go env GOPATH\)/bin >> /etc/profile
+## 常用命令
 
+| 命令 | 说明 |
+|------|------|
+| `make fmt` | 格式化代码 |
+| `make lint` | golangci-lint 静态检查 |
+| `make test` | 单元测试 |
+| `make verify` | 验收：fmt 检查 + vet + lint + 测试 |
+| `make generate` | 由 `api/*.proto` 重新生成 `pb/`（需要 protoc 工具链） |
+| `make build` / `make run` | 构建 / 本地运行 |
+
+## 目录结构
+
+```text
+.
+├── api/helloworld.proto        # 服务契约定义（唯一来源）
+├── cmd                         # 入口：main.go -> server -> options
+├── conf/conf.yaml              # 配置文件
+├── internal
+│   ├── conf                    # 配置解析（Viper）
+│   ├── data                    # 数据访问
+│   ├── server.go               # gRPC 启动与服务注册
+│   └── service                 # 业务实现（helloworld 为示例）
+├── pb/helloworld               # protoc 生成代码（不要手改）
+└── docs/adr                    # 架构决策记录
+```
+
+## 修改接口
+
+1. 修改 `api/helloworld.proto`（新增 rpc 或字段）
+2. 安装工具链（见下）后执行 `make generate`
+3. 在 `internal/service` 实现新的接口方法
+
+## 工具链安装
+
+```bash
+# protoc
+package=protoc-29.0-linux-x86_64.zip
+wget https://github.com/protocolbuffers/protobuf/releases/download/v29.0/${package}
+mkdir protoc && unzip ${package} -d protoc
+mv protoc/bin/protoc /usr/local/bin/protoc
+
+# Go 插件
 go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.31.0
 go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.3.0
 ```
 
-### proto生成golang代码
+## 常见问题
 
-```
-mkdir -p pb/helloworld
-protoc --go_out=pb/helloworld --go-grpc_out=pb/helloworld api/helloworld.proto
-```
+- **首次构建失败**：先执行 `go mod tidy` 生成 `go.sum`。
+- **`make generate` 提示 protoc 不存在**：按「工具链安装」安装后重试。
+- **`make verify` 提示未格式化**：执行 `make fmt` 后重试。
+
+## 依赖说明
+
+运行时依赖 `google.golang.org/grpc` 与 `google.golang.org/protobuf`、Cobra、Viper。新增依赖请在 PR 中说明理由。

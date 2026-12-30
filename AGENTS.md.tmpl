@@ -1,0 +1,28 @@
+# {{ .Title }}
+
+gRPC 服务（grpc-go + Viper + Cobra + protoc）。模块路径：`{{ .Title }}`。
+
+## 常用命令
+
+- `make fmt` 格式化 / `make lint` 静态检查 / `make test` 单元测试
+- `make verify` 验收（fmt 检查 + vet + lint + test），提交前必须通过
+- `make generate` 由 `api/*.proto` 重新生成 `pb/` 代码（需要 protoc）
+- `make run` 本地运行（监听 :50051，配置 conf/conf.yaml）
+
+## 架构边界
+
+调用方向：`internal/service -> internal/data`，pb 只做传输。
+
+- `api/` 只放 proto 定义；`pb/` 是生成代码，不要手改
+- `internal/service` 实现业务逻辑，`internal/data` 处理数据访问
+- 配置解析统一在 `internal/conf`
+
+## 禁区
+
+- 不要手改 `pb/` 下的生成代码，改 `api/*.proto` 后跑 `make generate`
+- 不要绕过 `internal/conf` 读取配置
+
+## 文档
+
+- `README.md`：快速开始、protoc 安装与常见问题
+- `docs/adr/`：架构决策记录

@@ -1,0 +1,50 @@
+.PHONY: all build run fmt fmt-check lint test verify generate clean
+
+APP_NAME := {{ .Title }}
+VERSION := 1.0.0
+BUILD_TIME := $(shell date +%Y%m%d%H%M%S)
+
+all: build
+
+# 构建
+build:
+	go build -ldflags "-X main.Version=${VERSION} -X main.BuildTime=${BUILD_TIME}" -o bin/${APP_NAME} ./cmd
+
+# 运行（监听 :50051）
+run:
+	go run ./cmd
+
+# 格式化
+fmt:
+	go fmt ./...
+
+# 格式化检查（verify 与 CI 使用，失败时按提示执行 make fmt）
+fmt-check:
+	@files=$$(gofmt -l .); if [ -n "$$files" ]; then \
+		echo "以下文件未格式化，先执行 make fmt："; echo "$$files"; exit 1; fi
+
+# 静态检查（golangci-lint 未安装时会提示安装命令）
+lint:
+	@if ! command -v golangci-lint >/dev/null 2>&1; then \
+		echo "golangci-lint 未安装，跳过 lint。安装：go install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.64.8"; \
+		exit 0; fi
+	golangci-lint run
+
+# 单元测试
+test:
+	go test ./...
+
+# 验收：格式化检查 + vet + lint + 单元测试
+verify: fmt-check
+	go vet ./...
+	$(MAKE) lint
+	$(MAKE) test
+
+# 由 proto 生成代码（需要 protoc、protoc-gen-go、protoc-gen-go-grpc）
+generate:
+	mkdir -p pb/helloworld
+	protoc --go_out=pb/helloworld --go-grpc_out=pb/helloworld api/helloworld.proto
+
+# 清理
+clean:
+	rm -rf bin/

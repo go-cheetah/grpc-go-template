@@ -1,66 +1,22 @@
-# grpc-go
+# grpc-go-template
 
-## 代码目录结构
+cheetah 的 gRPC 模板仓库（`go-cheetah/grpc-go-template`）。
 
-> 三方库，根据习惯使用pkb目录，或者直接添加目录
-
-```
-.
-├── api                                # 放proto文件，方便下载
-│   └── helloworld.proto
-├── cmd                                # 入口函数
-│   ├── main.go                        # 主函数
-│   └── server                         # 实际的入口内容
-│       ├── options                    # 处理参数
-│       │   └── options.go
-│       └── server.go
-├── conf                               # 配置文件
-│   └── config.yaml
-├── go.mod                             # go mod
-├── internal                           # 内部函数
-│   ├── conf                           # 处理配置函数
-│   │   ├── common.go
-│   │   └── conf.go
-│   ├── data                           # 处理数据
-│   │   └── data.go
-│   ├── server.go                      # 启动grpc
-│   └── service                        # 服务的处理
-│       └── helloworld.go
-├── pb                                 # 根据proto生成的文件，放置外层方便其他服务进行调用
-│   └── helloworld                     # demo
-│       ├── helloworld_grpc.pb.go
-│       └── helloworld.pb.go
-└── README.md                          # readme
-```
-
-## 补充
-
-### grpc
-
-安装grpc命令
+使用方式：
 
 ```bash
-package=protoc-29.0-linux-x86_64.zip
-wget https://github.com/protocolbuffers/protobuf/releases/download/v29.0/${package}
-mkdir protoc
-unzip ${package} -d protoc
-mv protoc/bin/protoc /usr/local/bin/protoc
+cheetah create grpc-go -n <project>
 ```
 
-### 准备好go环境
+## 仓库结构说明
 
-```bash
-go_version=1.23.3
-wget https://golang.google.cn/dl/go${go_version}.linux-amd64.tar.gz
-tar xf go${go_version}.linux-amd64.tar.gz -C /usr/local
-rm -f go${go_version}.linux-amd64.tar.gz
+- `*.tmpl` 文件在生成时会被渲染（变量：`{{ .Title }}` = 项目名/模块名），后缀 `.tmpl` 会被去掉。
+- 其余文件原样复制到生成项目。
+- `README.md.tmpl` 渲染后是生成项目的 README（生成时覆盖本仓库 README 的复制副本）。
+- `AGENTS.md.tmpl` 渲染后是生成项目的 AI 编码约束（保持 <= 40 行）。
 
-echo export GOPROXY=https://goproxy.cn >> /etc/profile
-echo export GO111MODULE=on >> /etc/profile
-echo export GOPATH=/root/go >> /etc/profile
-echo export PATH=\$PATH:/usr/local/go/bin >> /etc/profile
-echo export PATH=\$PATH:\$\(go env GOPATH\)/bin >> /etc/profile
+## 维护约定
 
-go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.31.0
-go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.3.0
-```
+- `pb/` 是 `api/helloworld.proto` 的生成物，随仓库提交；修改 proto 后用 protoc（安装方式见 `README.md.tmpl` 的工具链章节）重新生成并同步本仓库。
+- 规范优先落到 Makefile（`fmt`/`lint`/`test`/`verify`/`generate`）、`.golangci.yml` 和 CI，而不是写长文档。
+- 修改后在本仓库同步 `internal/command/templates/grpc-go` 克隆，并用 cheetah 生成示例项目跑 `make verify` 验证。

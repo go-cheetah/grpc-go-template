@@ -39,8 +39,13 @@ grpcurl -plaintext -d '{"id": 1}' localhost:50051 helloworld.HelloService/GetHel
 │   ├── server.go               # gRPC 启动与服务注册
 │   └── service                 # 业务实现（helloworld 为示例）
 ├── pb/helloworld               # protoc 生成代码（不要手改）
-└── docs/adr                    # 架构决策记录
+└── docs                        # 文档索引、ADR 与需求三件套
+    ├── README.md               # 文档索引
+    ├── adr/                    # 架构决策记录
+    └── specs/_template/        # 新需求三件套样板（01-spec / 02-tasks / 03-verify）
 ```
+
+新需求从 `docs/specs/_template/` 复制一份到 `docs/specs/<需求名>/`，按 `01-spec.md`、`02-tasks.md`、`03-verify.md` 留痕；用法见 `docs/README.md`。
 
 ## 修改接口
 
